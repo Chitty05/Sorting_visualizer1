@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorting Visualizer</title>
+<!-- CHANGED: New font trio — Space Grotesk (display), DM Sans (body), JetBrains Mono (code) -->
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@300;400;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a12;
+    --panel: #0b1623;
+    --border: #1a3a5c;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #7fff6b;
+    --text: #c8dff0;
+    --muted: #4a6a8a;
+    --bar-default: #1e4a7a;
+    --bar-compare: #ff6b35;
+    --bar-swap: #ff2255;
+    --bar-sorted: #00d4ff;
+    --bar-pivot: #f0c040;
+    --bar-active: #9b59ff;
+    --pseudo-hl: #1a3a0a;
+    --pseudo-hl-text: #7fff6b;
+    --glow: 0 0 18px rgba(0,212,255,0.35);
+    --glow2: 0 0 18px rgba(255,107,53,0.35);
+    /* CHANGED: Font variables */
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body:    'DM Sans', sans-serif;
+    --font-mono:    'JetBrains Mono', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body); /* CHANGED */
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none; z-index:0;
+  }
+
+  header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 18px 36px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11,22,35,0.9);
+    position:sticky; top:0; z-index:100;
+    backdrop-filter: blur(10px);
+  }
+  .logo {
+    font-family: var(--font-display); /* CHANGED */
+    font-size:1.5rem; font-weight:700;
+    color: var(--accent);
+    letter-spacing:2px;
+    text-shadow: var(--glow);
+  }
+  .logo span { color: var(--accent2); }
+  .header-badge {
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.7rem; color: var(--muted);
+    letter-spacing:2px;
+    background: rgba(0,212,255,0.05);
+    border:1px solid var(--border);
+    padding:4px 12px; border-radius:2px;
+  }
+
+  .main-layout {
+    display:grid;
+    grid-template-columns: 260px 1fr 260px;
+    grid-template-rows: auto 1fr;
+    gap:0;
+    min-height: calc(100vh - 62px);
+    position:relative; z-index:1;
+  }
+
+  .sidebar-left {
+    border-right:1px solid var(--border);
+    padding:24px 0;
+    background: rgba(11,22,35,0.6);
+  }
+  .section-label {
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.65rem; color:var(--muted);
+    letter-spacing:3px; text-transform:uppercase;
+    padding: 0 20px 10px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:12px;
+  }
+  .algo-btn {
+    display:block; width:100%;
+    padding:14px 20px;
+    background:transparent;
+    border:none; border-left:3px solid transparent;
+    color:var(--muted); cursor:pointer;
+    font-family: var(--font-body); /* CHANGED */
+    font-size:1rem; font-weight:500;
+    text-align:left; letter-spacing:0.3px;
+    transition: all 0.2s;
+    position:relative;
+  }
+  .algo-btn:hover { color:var(--text); background:rgba(0,212,255,0.05); border-left-color:var(--muted); }
+  .algo-btn.active { color:var(--accent); background:rgba(0,212,255,0.08); border-left-color:var(--accent); }
+  .algo-btn .algo-tag {
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.58rem; color:var(--muted);
+    display:block; letter-spacing:1px; margin-top:3px;
+  }
+  .algo-btn.active .algo-tag { color:var(--accent); opacity:0.7; }
+
+  .complexity-card {
+    margin:16px 14px 0;
+    background:rgba(0,212,255,0.04);
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:14px;
+  }
+  .complexity-card h4 {
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.63rem; color:var(--accent);
+    letter-spacing:2px; margin-bottom:10px;
+    text-transform:uppercase;
+  }
+  .cx-row {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:5px 0;
+    border-bottom:1px solid rgba(26,58,92,0.5);
+    font-size:0.85rem;
+  }
+  .cx-row:last-child { border-bottom:none; }
+  .cx-label { color:var(--muted); font-size:0.78rem; font-family: var(--font-body); } /* CHANGED */
+  .cx-val {
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.75rem; font-weight:700;
+  }
+  .cx-val.good { color:var(--accent3); }
+  .cx-val.ok { color:var(--bar-pivot); }
+  .cx-val.bad { color:var(--accent2); }
+
+  .stable-badge {
+    margin-top:10px;
+    display:inline-block;
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.62rem; letter-spacing:1px;
+    padding:3px 8px; border-radius:2px;
+  }
+  .stable-badge.yes { background:rgba(127,255,107,0.1); color:var(--accent3); border:1px solid rgba(127,255,107,0.3); }
+  .stable-badge.no { background:rgba(255,107,53,0.1); color:var(--accent2); border:1px solid rgba(255,107,53,0.3); }
+
+  .main-center { display:flex; flex-direction:column; }
+
+  .controls-bar {
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    padding:16px 24px;
+    border-bottom:1px solid var(--border);
+    background:rgba(11,22,35,0.7);
+  }
+  .ctrl-group { display:flex; align-items:center; gap:8px; }
+  .ctrl-label {
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.62rem; color:var(--muted); letter-spacing:2px;
+  }
+
+  input[type=range] {
+    -webkit-appearance:none; appearance:none;
+    height:3px; background:var(--border);
+    border-radius:2px; outline:none; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; appearance:none;
+    width:14px; height:14px; border-radius:50%;
+    background:var(--accent); cursor:pointer;
+    box-shadow: 0 0 8px rgba(0,212,255,0.6);
+  }
+  .val-display {
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.75rem; color:var(--accent);
+    min-width:28px;
+  }
+
+  .btn {
+    padding:8px 18px;
+    font-family: var(--font-display); /* CHANGED */
+    font-size:0.72rem;
+    font-weight:600; letter-spacing:1.5px;
+    border:1px solid; border-radius:2px;
+    cursor:pointer; transition:all 0.2s;
+    text-transform:uppercase;
+  }
+  .btn-primary {
+    background:var(--accent); color:var(--bg);
+    border-color:var(--accent);
+    box-shadow: var(--glow);
+  }
+  .btn-primary:hover { background:transparent; color:var(--accent); }
+  .btn-primary:disabled { opacity:0.4; cursor:not-allowed; }
+  .btn-secondary {
+    background:transparent; color:var(--text);
+    border-color:var(--border);
+  }
+  .btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-secondary:disabled { opacity:0.4; cursor:not-allowed; }
+  .btn-danger {
+    background:transparent; color:var(--accent2);
+    border-color:var(--accent2);
+  }
+  .btn-danger:hover { background:var(--accent2); color:var(--bg); box-shadow:var(--glow2); }
+  .btn-danger:disabled { opacity:0.4; cursor:not-allowed; }
+
+  .vis-area {
+    flex:1;
+    padding:24px;
+    display:flex; flex-direction:column; gap:16px;
+  }
+
+  .step-banner {
+    background:rgba(0,212,255,0.05);
+    border:1px solid var(--border);
+    border-left:3px solid var(--accent);
+    padding:10px 16px;
+    border-radius:2px;
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.75rem; color:var(--accent);
+    min-height:38px; display:flex; align-items:center;
+    letter-spacing:0.3px;
+    transition: all 0.3s;
+  }
+  .step-banner.compare { border-left-color:var(--bar-compare); color:var(--bar-compare); background:rgba(255,107,53,0.05); }
+  .step-banner.swap { border-left-color:var(--bar-swap); color:var(--bar-swap); background:rgba(255,34,85,0.05); }
+  .step-banner.sorted { border-left-color:var(--bar-sorted); color:var(--bar-sorted); background:rgba(0,212,255,0.05); }
+  .step-banner.pivot { border-left-color:var(--bar-pivot); color:var(--bar-pivot); background:rgba(240,192,64,0.05); }
+
+  .bar-chart-wrap {
+    flex:1;
+    background:rgba(11,22,35,0.5);
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:20px 20px 10px;
+    display:flex; align-items:flex-end;
+    gap:3px;
+    min-height:260px;
+    position:relative;
+  }
+  .bar-chart-wrap::before {
+    content:'';
+    position:absolute; left:20px; right:20px; bottom:30px;
+    border-top:1px solid var(--border); opacity:0.5;
+  }
+  .bar {
+    flex:1;
+    border-radius:2px 2px 0 0;
+    transition: height 0.15s ease, background 0.15s;
+    position:relative;
+    min-width:4px;
+    cursor:default;
+  }
+  .bar::after {
+    content: attr(data-val);
+    position:absolute; bottom:-22px; left:50%; transform:translateX(-50%);
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.52rem; color:var(--muted);
+    white-space:nowrap;
+  }
+  .bar.default { background: linear-gradient(to top, #1e3a5a, #1e6a9a); }
+  .bar.compare { background: linear-gradient(to top, #cc4400, var(--bar-compare)); box-shadow:0 0 8px rgba(255,107,53,0.5); }
+  .bar.swap    { background: linear-gradient(to top, #990022, var(--bar-swap));    box-shadow:0 0 10px rgba(255,34,85,0.6); }
+  .bar.sorted  { background: linear-gradient(to top, #006688, var(--bar-sorted));  box-shadow:0 0 6px rgba(0,212,255,0.4); }
+  .bar.pivot   { background: linear-gradient(to top, #997700, var(--bar-pivot));   box-shadow:0 0 10px rgba(240,192,64,0.6); }
+  .bar.active  { background: linear-gradient(to top, #550099, var(--bar-active));  box-shadow:0 0 8px rgba(155,89,255,0.5); }
+
+  .stats-row {
+    display:flex; gap:20px; flex-wrap:wrap;
+  }
+  .stat-chip {
+    background:rgba(11,22,35,0.8);
+    border:1px solid var(--border);
+    border-radius:2px;
+    padding:8px 14px;
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .stat-chip .s-label {
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.56rem; color:var(--muted); letter-spacing:2px;
+  }
+  .stat-chip .s-val {
+    font-family: var(--font-display); /* CHANGED */
+    font-size:1.1rem; font-weight:700; color:var(--accent);
+  }
+
+  .legend {
+    display:flex; gap:14px; flex-wrap:wrap;
+  }
+  .legend-item {
+    display:flex; align-items:center; gap:6px;
+    font-size:0.78rem; color:var(--muted);
+    font-family: var(--font-body); /* CHANGED */
+  }
+  .legend-dot {
+    width:10px; height:10px; border-radius:1px;
+  }
+
+  .sidebar-right {
+    border-left:1px solid var(--border);
+    padding:0;
+    background:rgba(11,22,35,0.6);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+  }
+  .pseudo-header {
+    padding:14px 18px;
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .pseudo-header span {
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.63rem; color:var(--muted); letter-spacing:2px;
+  }
+  .pseudo-lang {
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.6rem; color:var(--accent); letter-spacing:1px;
+    background:rgba(0,212,255,0.08);
+    border:1px solid rgba(0,212,255,0.2);
+    padding:2px 6px; border-radius:2px;
+  }
+  .pseudo-code {
+    flex:1; overflow-y:auto; padding:14px 0;
+  }
+  .pseudo-code::-webkit-scrollbar { width:4px; }
+  .pseudo-code::-webkit-scrollbar-track { background:transparent; }
+  .pseudo-code::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+  .p-line {
+    display:flex; align-items:baseline;
+    padding:3px 14px;
+    font-family: var(--font-mono); /* CHANGED */
+    font-size:0.68rem;
+    color: #4a6a8a;
+    line-height:1.7;
+    transition: background 0.2s, color 0.2s;
+    white-space:pre;
+    cursor:default;
+  }
+  .p-line .ln {
+    min-width:22px; margin-right:10px;
+    color:rgba(74,106,138,0.5); font-size:0.58rem;
+    user-select:none;
+  }
+  .p-line.hl {
+    background:var(--pseudo-hl);
+    color:var(--pseudo-hl-text);
+    border-left:3px solid var(--accent3);
+    padding-left:11px;
+  }
+  .p-line.hl .ln { color:var(--accent3); opacity:0.7; }
+  .p-line.kw { color:#88aacc; }
+  .p-line.comment { color:#2a5a4a; font-style:italic; }
+
+  .algo-desc {
+    border-top:1px solid var(--border);
+    padding:14px 16px;
+    max-height:170px;
+    overflow-y:auto;
+  }
+  .algo-desc h3 {
+    font-family: var(--font-display); /* CHANGED */
+    font-size:0.78rem;
+    color:var(--accent); letter-spacing:1.5px; margin-bottom:8px;
+    font-weight:600;
+  }
+  .algo-desc p {
+    font-size:0.82rem; color:var(--muted);
+    line-height:1.65;
+    font-family: var(--font-body); /* CHANGED */
+  }
+
+  .progress-track {
+    height:3px; background:var(--border);
+    margin:0 24px 0;
+  }
+  .progress-fill {
+    height:100%; background:var(--accent);
+    box-shadow: var(--glow);
+    transition: width 0.2s;
+    width:0%;
+  }
+
+  .array-input-row {
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+  #customInput {
+    background:rgba(0,212,255,0.05);
+    border:1px solid var(--border); border-radius:2px;
+    color:var(--text); font-family: var(--font-mono); /* CHANGED */
+    font-size:0.7rem; padding:6px 10px; width:180px;
+    outline:none;
+  }
+  #customInput:focus { border-color:var(--accent); }
+  #customInput::placeholder { color:var(--muted); }
+
+  @media (max-width:900px) {
+    .main-layout { grid-template-columns:1fr; }
+    .sidebar-left, .sidebar-right { border:none; border-bottom:1px solid var(--border); }
+  }
+
+  @keyframes scanline {
+    0% { top:0; } 100% { top:100%; }
+  }
+  .scan-overlay {
+    position:fixed; inset:0; pointer-events:none; z-index:9999;
+    overflow:hidden;
+  }
+  .scan-overlay::after {
+    content:'';
+    position:absolute; left:0; right:0; height:2px;
+    background: linear-gradient(transparent, rgba(0,212,255,0.15), transparent);
+    animation: scanline 4s linear infinite;
+  }
+</style>
+</head>
+<body>
+<div class="scan-overlay"></div>
+
+<header>
+  <div class="logo">Sorting <span>Visualizer</span></div>
+  <div class="header-badge">ALGORITHM VISUALIZER v2.0</div>
+</header>
+
+<div class="main-layout">
+  <div class="sidebar-left">
+    <div class="section-label">Algorithms</div>
+    <button class="algo-btn active" onclick="selectAlgo('bubble')">
+      Bubble Sort
+      <span class="algo-tag">COMPARISON · STABLE</span>
+    </button>
+    <button class="algo-btn" onclick="selectAlgo('insertion')">
+      Insertion Sort
+      <span class="algo-tag">COMPARISON · STABLE</span>
+    </button>
+    <button class="algo-btn" onclick="selectAlgo('selection')">
+      Selection Sort
+      <span class="algo-tag">COMPARISON · UNSTABLE</span>
+    </button>
+    <button class="algo-btn" onclick="selectAlgo('merge')">
+      Merge Sort
+      <span class="algo-tag">DIVIDE & CONQUER · STABLE</span>
+    </button>
+    <button class="algo-btn" onclick="selectAlgo('quick')">
+      Quick Sort
+      <span class="algo-tag">DIVIDE & CONQUER · UNSTABLE</span>
+    </button>
+
+    <div class="complexity-card" id="complexityCard">
+      <h4>⏱ Time Complexity</h4>
+      <div class="cx-row"><span class="cx-label">Best Case</span><span class="cx-val good" id="cxBest">—</span></div>
+      <div class="cx-row"><span class="cx-label">Average Case</span><span class="cx-val ok" id="cxAvg">—</span></div>
+      <div class="cx-row"><span class="cx-label">Worst Case</span><span class="cx-val bad" id="cxWorst">—</span></div>
+      <div class="cx-row"><span class="cx-label">Space</span><span class="cx-val" id="cxSpace" style="color:var(--accent)">—</span></div>
+      <div id="stableBadge" class="stable-badge yes">STABLE</div>
+    </div>
+  </div>
+
+  <div class="main-center">
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label">SIZE</span>
+        <input type="range" id="sizeSlider" min="5" max="60" value="20" oninput="onSizeChange(this.value)">
+        <span class="val-display" id="sizeVal">20</span>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">SPEED</span>
+        <input type="range" id="speedSlider" min="1" max="10" value="5">
+        <span class="ctrl-label" style="font-size:0.6rem">SLOW▶FAST</span>
+      </div>
+      <div class="array-input-row">
+        <input type="text" id="customInput" placeholder="e.g. 5,3,8,1,9">
+        <button class="btn btn-secondary" onclick="loadCustom()">USE</button>
+      </div>
+      <div style="margin-left:auto; display:flex; gap:8px;">
+        <button class="btn btn-secondary" id="btnShuffle" onclick="generateArray()">↺ SHUFFLE</button>
+        <button class="btn btn-primary" id="btnStart" onclick="startSort()">▶ RUN</button>
+        <button class="btn btn-danger" id="btnStop" onclick="stopSort()" disabled>■ STOP</button>
+      </div>
+    </div>
+
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="vis-area">
+      <div class="step-banner" id="stepBanner">Select an algorithm and press RUN to begin visualization</div>
+      <div class="bar-chart-wrap" id="barChart"></div>
+      <div class="stats-row">
+        <div class="stat-chip">
+          <span class="s-label">COMPARISONS</span>
+          <span class="s-val" id="statComparisons">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="s-label">SWAPS / MOVES</span>
+          <span class="s-val" id="statSwaps">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="s-label">ARRAY ACCESSES</span>
+          <span class="s-val" id="statAccesses">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="s-label">ELAPSED (ms)</span>
+          <span class="s-val" id="statTime">0</span>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--bar-default)"></div>Default</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--bar-compare)"></div>Comparing</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--bar-swap)"></div>Swapping</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--bar-sorted)"></div>Sorted</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--bar-pivot)"></div>Pivot</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--bar-active)"></div>Active</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-right">
+    <div class="pseudo-header">
+      <span>PSEUDOCODE</span>
+      <span class="pseudo-lang" id="pseudoLang">Bubble Sort</span>
+    </div>
+    <div class="pseudo-code" id="pseudoCode"></div>
+    <div class="algo-desc">
+      <h3 id="algoTitle">BUBBLE SORT</h3>
+      <p id="algoDesc">Repeatedly compares adjacent elements and swaps them if they're in the wrong order. The largest element "bubbles up" to the end after each pass.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const ALGO_DATA = {
+  bubble: {
+    name: 'Bubble Sort',
+    best: 'O(n)', avg: 'O(n²)', worst: 'O(n²)', space: 'O(1)', stable: true,
+    desc: 'Repeatedly compares adjacent elements and swaps them if they are in the wrong order. The largest unsorted element bubbles to its correct position each pass. Simple but inefficient for large datasets.',
+    pseudo: [
+      { text: 'procedure BubbleSort(A):', type: 'kw' },
+      { text: '  n ← length(A)', type: '' },
+      { text: '  // Outer loop: n-1 passes', type: 'comment' },
+      { text: '  for i ← 0 to n-2 do', type: 'kw', id: 'outer' },
+      { text: '    swapped ← false', type: '', id: 'init_swap' },
+      { text: '    // Inner loop: compare adjacent', type: 'comment' },
+      { text: '    for j ← 0 to n-i-2 do', type: 'kw', id: 'inner' },
+      { text: '      // Compare neighbors', type: 'comment' },
+      { text: '      if A[j] > A[j+1] then', type: '', id: 'compare' },
+      { text: '        swap(A[j], A[j+1])', type: '', id: 'swap' },
+      { text: '        swapped ← true', type: '', id: 'set_swap' },
+      { text: '      end if', type: '' },
+      { text: '    end for', type: '' },
+      { text: '    // Early exit if no swap', type: 'comment' },
+      { text: '    if not swapped then break', type: '', id: 'early_exit' },
+      { text: '  end for', type: '' },
+      { text: 'end procedure', type: 'kw' },
+    ]
+  },
+  insertion: {
+    name: 'Insertion Sort',
+    best: 'O(n)', avg: 'O(n²)', worst: 'O(n²)', space: 'O(1)', stable: true,
+    desc: 'Builds the sorted list one element at a time by inserting each new element into its correct position among the already-sorted elements. Efficient for small or nearly sorted datasets.',
+    pseudo: [
+      { text: 'procedure InsertionSort(A):', type: 'kw' },
+      { text: '  n ← length(A)', type: '' },
+      { text: '  // Start from 2nd element', type: 'comment' },
+      { text: '  for i ← 1 to n-1 do', type: 'kw', id: 'outer' },
+      { text: '    key ← A[i]', type: '', id: 'pick_key' },
+      { text: '    j ← i - 1', type: '', id: 'init_j' },
+      { text: '    // Shift larger elements right', type: 'comment' },
+      { text: '    while j >= 0 and A[j] > key do', type: 'kw', id: 'while' },
+      { text: '      A[j+1] ← A[j]', type: '', id: 'shift' },
+      { text: '      j ← j - 1', type: '', id: 'decr' },
+      { text: '    end while', type: '' },
+      { text: '    // Place key in correct spot', type: 'comment' },
+      { text: '    A[j+1] ← key', type: '', id: 'insert' },
+      { text: '  end for', type: '' },
+      { text: 'end procedure', type: 'kw' },
+    ]
+  },
+  selection: {
+    name: 'Selection Sort',
+    best: 'O(n²)', avg: 'O(n²)', worst: 'O(n²)', space: 'O(1)', stable: false,
+    desc: 'Divides the array into sorted and unsorted regions. In each pass, finds the minimum element in the unsorted region and swaps it into its correct position. Always O(n²) regardless of input.',
+    pseudo: [
+      { text: 'procedure SelectionSort(A):', type: 'kw' },
+      { text: '  n ← length(A)', type: '' },
+      { text: '  // n-1 passes total', type: 'comment' },
+      { text: '  for i ← 0 to n-2 do', type: 'kw', id: 'outer' },
+      { text: '    // Assume current is minimum', type: 'comment' },
+      { text: '    minIdx ← i', type: '', id: 'init_min' },
+      { text: '    // Find the true minimum', type: 'comment' },
+      { text: '    for j ← i+1 to n-1 do', type: 'kw', id: 'inner' },
+      { text: '      if A[j] < A[minIdx] then', type: '', id: 'compare' },
+      { text: '        minIdx ← j', type: '', id: 'update_min' },
+      { text: '      end if', type: '' },
+      { text: '    end for', type: '' },
+      { text: '    // Swap min to sorted region', type: 'comment' },
+      { text: '    if minIdx ≠ i then', type: '', id: 'check_swap' },
+      { text: '      swap(A[i], A[minIdx])', type: '', id: 'swap' },
+      { text: '    end if', type: '' },
+      { text: '  end for', type: '' },
+      { text: 'end procedure', type: 'kw' },
+    ]
+  },
+  merge: {
+    name: 'Merge Sort',
+    best: 'O(n log n)', avg: 'O(n log n)', worst: 'O(n log n)', space: 'O(n)', stable: true,
+    desc: 'A divide-and-conquer algorithm that recursively splits the array in half, sorts each half, then merges them back together in sorted order. Guaranteed O(n log n) but requires extra memory.',
+    pseudo: [
+      { text: 'procedure MergeSort(A, lo, hi):', type: 'kw' },
+      { text: '  if lo >= hi then return', type: '', id: 'base' },
+      { text: '  // Find midpoint', type: 'comment' },
+      { text: '  mid ← (lo + hi) / 2', type: '', id: 'mid' },
+      { text: '  // Recursively sort left half', type: 'comment' },
+      { text: '  MergeSort(A, lo, mid)', type: '', id: 'left' },
+      { text: '  // Recursively sort right half', type: 'comment' },
+      { text: '  MergeSort(A, mid+1, hi)', type: '', id: 'right' },
+      { text: '  // Merge the two halves', type: 'comment' },
+      { text: '  Merge(A, lo, mid, hi)', type: '', id: 'merge_call' },
+      { text: 'end procedure', type: 'kw' },
+      { text: '', type: '' },
+      { text: 'procedure Merge(A, lo, mid, hi):', type: 'kw' },
+      { text: '  L ← A[lo..mid]', type: '', id: 'copy_L' },
+      { text: '  R ← A[mid+1..hi]', type: '', id: 'copy_R' },
+      { text: '  i ← 0; j ← 0; k ← lo', type: '', id: 'init_ijk' },
+      { text: '  while i < |L| and j < |R| do', type: 'kw', id: 'merge_while' },
+      { text: '    if L[i] ≤ R[j] then', type: '', id: 'merge_cmp' },
+      { text: '      A[k] ← L[i]; i++', type: '', id: 'take_L' },
+      { text: '    else A[k] ← R[j]; j++', type: '', id: 'take_R' },
+      { text: '    k++', type: '', id: 'incr_k' },
+      { text: '  end while', type: '' },
+      { text: '  Copy remaining elements', type: '', id: 'copy_rest' },
+      { text: 'end procedure', type: 'kw' },
+    ]
+  },
+  quick: {
+    name: 'Quick Sort',
+    best: 'O(n log n)', avg: 'O(n log n)', worst: 'O(n²)', space: 'O(log n)', stable: false,
+    desc: 'Selects a pivot element and partitions the array so all elements less than the pivot come before it and all greater come after. Recursively sorts each partition. Very fast in practice but worst case O(n²).',
+    pseudo: [
+      { text: 'procedure QuickSort(A, lo, hi):', type: 'kw' },
+      { text: '  if lo < hi then', type: '', id: 'base' },
+      { text: '    // Partition and get pivot pos', type: 'comment' },
+      { text: '    p ← Partition(A, lo, hi)', type: '', id: 'partition_call' },
+      { text: '    QuickSort(A, lo, p-1)', type: '', id: 'recurse_left' },
+      { text: '    QuickSort(A, p+1, hi)', type: '', id: 'recurse_right' },
+      { text: '  end if', type: '' },
+      { text: 'end procedure', type: 'kw' },
+      { text: '', type: '' },
+      { text: 'procedure Partition(A, lo, hi):', type: 'kw' },
+      { text: '  pivot ← A[hi]  // last element', type: '', id: 'pick_pivot' },
+      { text: '  i ← lo - 1', type: '', id: 'init_i' },
+      { text: '  for j ← lo to hi-1 do', type: 'kw', id: 'part_loop' },
+      { text: '    // Compare to pivot', type: 'comment' },
+      { text: '    if A[j] ≤ pivot then', type: '', id: 'part_cmp' },
+      { text: '      i ← i + 1', type: '', id: 'incr_i' },
+      { text: '      swap(A[i], A[j])', type: '', id: 'part_swap' },
+      { text: '    end if', type: '' },
+      { text: '  end for', type: '' },
+      { text: '  // Place pivot in final position', type: 'comment' },
+      { text: '  swap(A[i+1], A[hi])', type: '', id: 'place_pivot' },
+      { text: '  return i + 1', type: '', id: 'return_p' },
+      { text: 'end procedure', type: 'kw' },
+    ]
+  }
+};
+
+let currentAlgo = 'bubble';
+let arr = [];
+let steps = [];
+let stepIdx = 0;
+let animTimer = null;
+let running = false;
+let comparisons = 0, swaps = 0, accesses = 0;
+let startTime = 0;
+let highlightedLines = [];
+
+window.onload = () => {
+  generateArray();
+  selectAlgo('bubble');
+};
+
+function onSizeChange(v) {
+  document.getElementById('sizeVal').textContent = v;
+  if (!running) generateArray();
+}
+
+function generateArray() {
+  if (running) return;
+  const n = parseInt(document.getElementById('sizeSlider').value);
+  arr = Array.from({length: n}, () => Math.floor(Math.random() * 95) + 5);
+  resetStats();
+  renderBars(arr, [], {});
+  setStepBanner('Array shuffled. Press RUN to start.', '');
+  document.getElementById('progressFill').style.width = '0%';
+}
+
+function loadCustom() {
+  if (running) return;
+  const raw = document.getElementById('customInput').value;
+  const parsed = raw.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x) && x > 0 && x <= 100);
+  if (parsed.length < 2) { setStepBanner('⚠ Enter at least 2 valid numbers (1–100), comma-separated.', ''); return; }
+  arr = parsed;
+  document.getElementById('sizeSlider').value = arr.length;
+  document.getElementById('sizeVal').textContent = arr.length;
+  resetStats();
+  renderBars(arr, [], {});
+  setStepBanner('Custom array loaded. Press RUN to start.', '');
+}
+
+function selectAlgo(algo) {
+  if (running) return;
+  currentAlgo = algo;
+  document.querySelectorAll('.algo-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['bubble','insertion','selection','merge','quick'][i] === algo);
+  });
+  const d = ALGO_DATA[algo];
+  document.getElementById('cxBest').textContent = d.best;
+  document.getElementById('cxAvg').textContent = d.avg;
+  document.getElementById('cxWorst').textContent = d.worst;
+  document.getElementById('cxSpace').textContent = d.space;
+  const sb = document.getElementById('stableBadge');
+  sb.textContent = d.stable ? '✓ STABLE' : '✗ UNSTABLE';
+  sb.className = 'stable-badge ' + (d.stable ? 'yes' : 'no');
+  document.getElementById('pseudoLang').textContent = d.name;
+  document.getElementById('algoTitle').textContent = d.name.toUpperCase();
+  document.getElementById('algoDesc').textContent = d.desc;
+  renderPseudo(algo, []);
+  if (!running) { resetStats(); renderBars(arr, [], {}); }
+  setStepBanner('Algorithm selected: ' + d.name + '. Press RUN.', '');
+}
+
+function renderPseudo(algo, hlIds) {
+  const pseudo = ALGO_DATA[algo].pseudo;
+  const container = document.getElementById('pseudoCode');
+  container.innerHTML = pseudo.map((line, i) => {
+    const isHl = hlIds.includes(line.id);
+    const cls = ['p-line', line.type, isHl ? 'hl' : ''].filter(Boolean).join(' ');
+    return `<div class="${cls}" data-id="${line.id||''}">
+      <span class="ln">${String(i+1).padStart(2,'0')}</span>${escapeHtml(line.text)}
+    </div>`;
+  }).join('');
+  if (hlIds.length) {
+    const el = container.querySelector('.hl');
+    if (el) el.scrollIntoView({block:'nearest', behavior:'smooth'});
+  }
+}
+
+function escapeHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderBars(arr, sortedSet, colorMap) {
+  const chart = document.getElementById('barChart');
+  const max = Math.max(...arr);
+  const showLabels = arr.length <= 30;
+  chart.innerHTML = arr.map((v, i) => {
+    let cls = 'bar ';
+    if (colorMap[i] === 'swap') cls += 'swap';
+    else if (colorMap[i] === 'compare') cls += 'compare';
+    else if (colorMap[i] === 'pivot') cls += 'pivot';
+    else if (colorMap[i] === 'active') cls += 'active';
+    else if (sortedSet.has(i)) cls += 'sorted';
+    else cls += 'default';
+    const h = Math.max(4, Math.round((v / max) * 88));
+    return `<div class="${cls}" style="height:${h}%" data-val="${showLabels ? v : ''}"></div>`;
+  }).join('');
+}
+
+function resetStats() {
+  comparisons = 0; swaps = 0; accesses = 0;
+  document.getElementById('statComparisons').textContent = '0';
+  document.getElementById('statSwaps').textContent = '0';
+  document.getElementById('statAccesses').textContent = '0';
+  document.getElementById('statTime').textContent = '0';
+}
+function updateStats() {
+  document.getElementById('statComparisons').textContent = comparisons.toLocaleString();
+  document.getElementById('statSwaps').textContent = swaps.toLocaleString();
+  document.getElementById('statAccesses').textContent = accesses.toLocaleString();
+  document.getElementById('statTime').textContent = (Date.now() - startTime);
+}
+
+function setStepBanner(msg, type) {
+  const el = document.getElementById('stepBanner');
+  el.textContent = msg;
+  el.className = 'step-banner ' + (type || '');
+}
+
+function startSort() {
+  if (running) return;
+  running = true;
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('btnStop').disabled = false;
+  document.getElementById('btnShuffle').disabled = true;
+  document.querySelectorAll('.algo-btn').forEach(b => b.style.pointerEvents = 'none');
+  resetStats();
+  startTime = Date.now();
+  steps = [];
+  const workArr = [...arr];
+  generateSteps(currentAlgo, workArr);
+  stepIdx = 0;
+  playSteps();
+}
+
+function stopSort() {
+  running = false;
+  clearTimeout(animTimer);
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('btnStop').disabled = true;
+  document.getElementById('btnShuffle').disabled = false;
+  document.querySelectorAll('.algo-btn').forEach(b => b.style.pointerEvents = '');
+  setStepBanner('Stopped. Shuffle or restart.', '');
+}
+
+function playSteps() {
+  if (!running || stepIdx >= steps.length) {
+    if (stepIdx >= steps.length && running) finishSort();
+    return;
+  }
+  const step = steps[stepIdx++];
+  applyStep(step);
+  const speedVal = parseInt(document.getElementById('speedSlider').value);
+  const delay = Math.round(600 / speedVal);
+  const progress = (stepIdx / steps.length) * 100;
+  document.getElementById('progressFill').style.width = progress + '%';
+  animTimer = setTimeout(playSteps, delay);
+}
+
+function finishSort() {
+  running = false;
+  const finalArr = steps.length > 0 ? steps[steps.length-1].arr : arr;
+  let si = 0;
+  const sorted = new Set();
+  const flash = setInterval(() => {
+    sorted.add(si++);
+    renderBars(finalArr, sorted, {});
+    if (si >= finalArr.length) {
+      clearInterval(flash);
+      renderPseudo(currentAlgo, []);
+      document.getElementById('btnStart').disabled = false;
+      document.getElementById('btnStop').disabled = true;
+      document.getElementById('btnShuffle').disabled = false;
+      document.querySelectorAll('.algo-btn').forEach(b => b.style.pointerEvents = '');
+    }
+  }, 20);
+  setStepBanner('✓ Sorting complete! All elements are in order.', 'sorted');
+  updateStats();
+  document.getElementById('progressFill').style.width = '100%';
+}
+
+function applyStep(step) {
+  renderBars(step.arr, step.sorted || new Set(), step.colors || {});
+  renderPseudo(currentAlgo, step.pseudoIds || []);
+  setStepBanner(step.msg || '', step.bannerType || '');
+  if (step.comparisons !== undefined) comparisons = step.comparisons;
+  if (step.swaps !== undefined) swaps = step.swaps;
+  if (step.accesses !== undefined) accesses = step.accesses;
+  updateStats();
+}
+
+function generateSteps(algo, a) {
+  if (algo === 'bubble') genBubble(a);
+  else if (algo === 'insertion') genInsertion(a);
+  else if (algo === 'selection') genSelection(a);
+  else if (algo === 'merge') genMerge(a);
+  else if (algo === 'quick') genQuick(a);
+}
+
+function addStep(arr, sorted, colors, msg, bannerType, pseudoIds, cmp, sw, acc) {
+  steps.push({
+    arr: [...arr],
+    sorted: new Set(sorted),
+    colors: {...colors},
+    msg, bannerType,
+    pseudoIds: pseudoIds || [],
+    comparisons: cmp, swaps: sw, accesses: acc
+  });
+}
+
+function genBubble(a) {
+  const n = a.length;
+  const sorted = new Set();
+  let cmp=0, sw=0, acc=0;
+  for (let i = 0; i < n-1; i++) {
+    addStep(a, sorted, {}, `Pass ${i+1}: Scanning for swaps...`, '', ['outer','init_swap'], cmp, sw, acc);
+    let swapped = false;
+    for (let j = 0; j < n-i-1; j++) {
+      acc += 2;
+      addStep(a, sorted, {[j]:'compare',[j+1]:'compare'},
+        `Comparing A[${j}]=${a[j]} and A[${j+1}]=${a[j+1]}`, 'compare', ['inner','compare'], cmp, sw, acc);
+      cmp++;
+      if (a[j] > a[j+1]) {
+        addStep(a, sorted, {[j]:'swap',[j+1]:'swap'},
+          `A[${j}]=${a[j]} > A[${j+1}]=${a[j+1]} → SWAP`, 'swap', ['swap','set_swap'], cmp, sw, acc);
+        [a[j], a[j+1]] = [a[j+1], a[j]]; sw++; acc+=2;
+        swapped = true;
+      }
+    }
+    sorted.add(n-i-1);
+    addStep(a, sorted, {}, `A[${n-i-1}]=${a[n-i-1]} is now in final position`, 'sorted', ['inner'], cmp, sw, acc);
+    if (!swapped) {
+      addStep(a, sorted, {}, 'No swaps this pass — array is already sorted!', 'sorted', ['early_exit'], cmp, sw, acc);
+      for (let k=0; k<=n-i-2; k++) sorted.add(k);
+      break;
+    }
+  }
+  sorted.add(0);
+}
+
+function genInsertion(a) {
+  const n = a.length;
+  const sorted = new Set([0]);
+  let cmp=0, sw=0, acc=0;
+  addStep(a, sorted, {[0]:'sorted'}, 'A[0] is trivially sorted', 'sorted', ['outer'], cmp, sw, acc);
+  for (let i = 1; i < n; i++) {
+    const key = a[i]; acc++;
+    addStep(a, sorted, {[i]:'pivot'}, `Pick key = A[${i}] = ${key}, insert into sorted region`, 'pivot', ['pick_key','init_j'], cmp, sw, acc);
+    let j = i - 1;
+    while (j >= 0 && a[j] > key) {
+      acc++;
+      addStep(a, sorted, {[j]:'compare',[j+1]:'swap'}, `A[${j}]=${a[j]} > key=${key} → shift right`, 'compare', ['while','shift'], cmp, sw, acc);
+      cmp++;
+      a[j+1] = a[j]; sw++; acc++;
+      addStep(a, sorted, {[j+1]:'active'}, `Shifted A[${j}]=${a[j+1]} to A[${j+1}]`, '', ['shift','decr'], cmp, sw, acc);
+      j--;
+    }
+    cmp++;
+    a[j+1] = key; acc++;
+    sorted.add(i);
+    addStep(a, sorted, {[j+1]:'sorted'}, `Insert key=${key} at position ${j+1}`, 'sorted', ['insert'], cmp, sw, acc);
+  }
+}
+
+function genSelection(a) {
+  const n = a.length;
+  const sorted = new Set();
+  let cmp=0, sw=0, acc=0;
+  for (let i = 0; i < n-1; i++) {
+    let minIdx = i;
+    addStep(a, sorted, {[i]:'active'}, `Pass ${i+1}: Finding minimum in unsorted region [${i}..${n-1}]`, '', ['outer','init_min'], cmp, sw, acc);
+    for (let j = i+1; j < n; j++) {
+      acc += 2; cmp++;
+      const cols = {};
+      cols[minIdx] = 'pivot'; cols[j] = 'compare';
+      sorted.forEach(s => cols[s] = 'sorted');
+      addStep(a, sorted, cols, `Compare A[${j}]=${a[j]} with min A[${minIdx}]=${a[minIdx]}`, 'compare', ['inner','compare'], cmp, sw, acc);
+      if (a[j] < a[minIdx]) {
+        addStep(a, sorted, {[j]:'pivot',[minIdx]:'compare'}, `New minimum found: A[${j}]=${a[j]}`, '', ['update_min'], cmp, sw, acc);
+        minIdx = j;
+      }
+    }
+    if (minIdx !== i) {
+      addStep(a, sorted, {[i]:'swap',[minIdx]:'swap'}, `Swap A[${i}]=${a[i]} ↔ A[${minIdx}]=${a[minIdx]}`, 'swap', ['check_swap','swap'], cmp, sw, acc);
+      [a[i], a[minIdx]] = [a[minIdx], a[i]]; sw++; acc+=2;
+    }
+    sorted.add(i);
+    addStep(a, sorted, {}, `A[${i}]=${a[i]} placed in sorted position`, 'sorted', ['check_swap'], cmp, sw, acc);
+  }
+  sorted.add(n-1);
+}
+
+function genMerge(a) {
+  let cmp=0, sw=0, acc=0;
+  const sorted = new Set();
+  function mergeSort(arr, lo, hi) {
+    if (lo >= hi) {
+      addStep(arr, sorted, {[lo]:'sorted'}, `Base case: single element A[${lo}]=${arr[lo]}`, 'sorted', ['base'], cmp, sw, acc);
+      return;
+    }
+    const mid = Math.floor((lo+hi)/2);
+    addStep(arr, sorted, {[lo]:'active',[hi]:'active'}, `Split [${lo}..${hi}] → [${lo}..${mid}] and [${mid+1}..${hi}]`, '', ['mid','left'], cmp, sw, acc);
+    mergeSort(arr, lo, mid);
+    addStep(arr, sorted, {[mid+1]:'active',[hi]:'active'}, `Now sorting right half [${mid+1}..${hi}]`, '', ['right'], cmp, sw, acc);
+    mergeSort(arr, mid+1, hi);
+    addStep(arr, sorted, {}, `Merging [${lo}..${mid}] with [${mid+1}..${hi}]`, '', ['merge_call'], cmp, sw, acc);
+    merge(arr, lo, mid, hi);
+  }
+  function merge(arr, lo, mid, hi) {
+    const L = arr.slice(lo, mid+1);
+    const R = arr.slice(mid+1, hi+1);
+    acc += (L.length + R.length);
+    addStep(arr, sorted, {}, `Merge: L=[${L}]  R=[${R}]`, '', ['copy_L','copy_R','init_ijk'], cmp, sw, acc);
+    let i=0, j=0, k=lo;
+    while (i < L.length && j < R.length) {
+      acc += 2; cmp++;
+      const cmap = {}; cmap[lo+i] = 'compare'; cmap[mid+1+j] = 'compare';
+      addStep(arr, sorted, cmap, `Compare L[${i}]=${L[i]} and R[${j}]=${R[j]}`, 'compare', ['merge_while','merge_cmp'], cmp, sw, acc);
+      if (L[i] <= R[j]) {
+        arr[k] = L[i]; i++; acc++;
+        addStep(arr, sorted, {[k]:'active'}, `Take from Left: A[${k}]=${arr[k]}`, '', ['take_L','incr_k'], cmp, sw, acc);
+      } else {
+        arr[k] = R[j]; j++; acc++;
+        addStep(arr, sorted, {[k]:'active'}, `Take from Right: A[${k}]=${arr[k]}`, '', ['take_R','incr_k'], cmp, sw, acc);
+      }
+      sw++; k++;
+    }
+    while (i < L.length) { arr[k++] = L[i++]; acc++; sw++; }
+    while (j < R.length) { arr[k++] = R[j++]; acc++; sw++; }
+    for (let x=lo; x<=hi; x++) sorted.add(x);
+    addStep(arr, sorted, {}, `Merged segment [${lo}..${hi}]: [${arr.slice(lo,hi+1)}]`, 'sorted', ['copy_rest'], cmp, sw, acc);
+  }
+  mergeSort(a, 0, a.length-1);
+}
+
+function genQuick(a) {
+  let cmp=0, sw=0, acc=0;
+  const sorted = new Set();
+  function quickSort(arr, lo, hi) {
+    if (lo >= hi) {
+      if (lo === hi) sorted.add(lo);
+      addStep(arr, sorted, {}, lo < hi ? '' : `A[${lo}]=${arr[lo]} is in place`, lo===hi?'sorted':'', ['base'], cmp, sw, acc);
+      return;
+    }
+    addStep(arr, sorted, {[hi]:'pivot'}, `QuickSort [${lo}..${hi}]: pivot = A[${hi}] = ${arr[hi]}`, 'pivot', ['base','partition_call'], cmp, sw, acc);
+    const p = partition(arr, lo, hi);
+    sorted.add(p);
+    addStep(arr, sorted, {[p]:'sorted'}, `Pivot ${arr[p]} placed at index ${p} (final position!)`, 'sorted', ['recurse_left'], cmp, sw, acc);
+    quickSort(arr, lo, p-1);
+    quickSort(arr, p+1, hi);
+  }
+  function partition(arr, lo, hi) {
+    const pivot = arr[hi]; acc++;
+    addStep(arr, sorted, {[hi]:'pivot'}, `Partition [${lo}..${hi}]: pivot = ${pivot}`, 'pivot', ['pick_pivot','init_i'], cmp, sw, acc);
+    let i = lo - 1;
+    for (let j = lo; j < hi; j++) {
+      acc++; cmp++;
+      const cmap = {}; cmap[hi]='pivot'; cmap[j]='compare'; if(i>=0) cmap[i]='active';
+      addStep(arr, sorted, cmap, `Compare A[${j}]=${arr[j]} ≤ pivot=${pivot}? ${arr[j]<=pivot?'YES':'NO'}`, 'compare', ['part_loop','part_cmp'], cmp, sw, acc);
+      if (arr[j] <= pivot) {
+        i++;
+        if (i !== j) {
+          addStep(arr, sorted, {[i]:'swap',[j]:'swap',[hi]:'pivot'}, `Swap A[${i}]=${arr[i]} ↔ A[${j}]=${arr[j]}`, 'swap', ['incr_i','part_swap'], cmp, sw, acc);
+          [arr[i], arr[j]] = [arr[j], arr[i]]; sw++; acc+=2;
+        } else {
+          addStep(arr, sorted, {[i]:'active',[hi]:'pivot'}, `A[${j}]=${arr[j]} stays (i=j=${i})`, '', ['incr_i'], cmp, sw, acc);
+        }
+      }
+    }
+    addStep(arr, sorted, {[i+1]:'swap',[hi]:'swap'}, `Place pivot: swap A[${i+1}]=${arr[i+1]} ↔ A[${hi}]=${arr[hi]}`, 'swap', ['place_pivot','return_p'], cmp, sw, acc);
+    [arr[i+1], arr[hi]] = [arr[hi], arr[i+1]]; sw++; acc+=2;
+    return i+1;
+  }
+  quickSort(a, 0, a.length-1);
+  for (let i=0; i<a.length; i++) sorted.add(i);
+}
+</script>
+</body>
+</html>
